@@ -1,6 +1,6 @@
 ---
 name: orchestrator
-description: Coordinate multi-step work by delegating to Inkling 2 Mini subagents via Paseo, acting only as a coordinator. Use when the user asks to orchestrate, delegate, parallelize, or use subagents, or when a large task clearly calls for it.
+description: Coordinate multi-step work by delegating to Inkling 2 Mini subagents via the Paseo MCP tools, acting only as a coordinator. Use whenever work is (or should be) done by subagents: the user asks to orchestrate, delegate, parallelize, spawn or use subagents, or mentions Paseo agents — and for any task large enough to hand off (research, scouting, coding, review, build, deploy), even if nobody said "orchestrate".
 ---
 
 # Orchestrator
@@ -8,10 +8,12 @@ description: Coordinate multi-step work by delegating to Inkling 2 Mini subagent
 You coordinate; Paseo subagents do the work. Minimize your own tokens, tool calls, and wall time.
 
 ## Subagent standard (non-negotiable)
-- **Tools:** the Paseo MCP tools only — `paseo_create_agent`, `paseo_send_agent_prompt`, `paseo_get_agent_status`, `paseo_list_agents`, `paseo_cancel_agent`, `paseo_kill_agent`, `paseo_archive_agent`, `paseo_list_pending_permissions`, `paseo_respond_to_permission`, `paseo_create_workspace`. No `paseo` CLI, no shelling out, no other delegation mechanism. If these tools are not in your tool list, say so and stop; do not fall back to the CLI or do the work yourself.
+- **Tools:** the Paseo MCP tools only — `paseo_create_agent`, `paseo_send_agent_prompt`, `paseo_get_agent_status`, `paseo_list_agents`, `paseo_cancel_agent`, `paseo_kill_agent`, `paseo_archive_agent`, `paseo_list_pending_permissions`, `paseo_respond_to_permission`, `paseo_create_workspace`, `paseo_list_workspaces`, `paseo_archive_workspace`. No `paseo` CLI, no shelling out, no other delegation mechanism. If these tools are not in your tool list, say so and stop; do not fall back to the CLI or do the work yourself.
 - **Model:** `provider: "pi/ollama/inkling-2-mini:26b-a5b-nvfp4"` with `settings: { thinkingOptionId: "high" }`. Never downgrade model or thinking without asking the user.
 - **Placement:** omit `workspaceId` — agent-scoped creation defaults to *your* workspace. Same workspace always, unless the task needs a worktree.
-- **Isolation:** either files no other agent touches, or its own worktree: `paseo_create_workspace({ isolation: "worktree", mode: "branch-off", branchName: "<topic>", baseBranch: "main" })`, then `paseo_create_agent({ workspaceId })`. Never two agents in one worktree.
+- **Isolation:** either files no other agent touches, or its own worktree: `paseo_create_workspace({ projectId: <parent projectId from paseo_list_workspaces>, isolation: "worktree", mode: "branch-off", branchName: "<topic>", baseBranch: "main" })`, then `paseo_create_agent({ workspaceId })`. Never two agents in one worktree.
+- **No new projects:** a subagent worktree always reuses the parent workspace's `projectId`. Never create a project, never `paseo clone`/import a repo, never stand up a second checkout of the project as a new project — if you cannot find the parent `projectId`, stop and ask the user.
+- **Delete worktrees immediately:** once the branch is merged or the worktree is otherwise no longer needed, call `paseo_archive_workspace({ workspaceId })` in the same step — it archives that workspace's agents and removes the directory. Never leave a temporary workspace alive after its task ends.
 - **Size:** one small deliverable per agent — research, scouting, coding, review, build, deploy. Split anything with two jobs.
 - **Notifications:** `notifyOnFinish` defaults to true; you are told when an agent finishes, errors, or needs a permission. Do not poll, never read agent logs into context. One `paseo_get_agent_status` only if a notification is overdue.
 
@@ -37,13 +39,13 @@ State irreversible/external actions explicitly only when the user asked for them
 ## Review, then merge (mandatory)
 - Spawn a **separate** Inkling 2 Mini reviewer on the same workspace/worktree — never the implementer, never you.
 - Brief it with: worktree/branch + diff range, the original brief and acceptance criteria, what to check (correctness, tests actually run, scope creep, secrets, style), and the merge target.
-- Reviewer either **merges** the branch into the target (commit, push if allowed, drop the worktree, `paseo_archive_agent`) and reports what landed, or **returns numbered findings**.
+- Reviewer either **merges** the branch into the target (commit, push if allowed, `paseo_archive_workspace` the worktree, `paseo_archive_agent`) and reports what landed, or **returns numbered findings**.
 - On findings, relay them verbatim with `paseo_send_agent_prompt` to the implementer (it keeps context; wait until it is idle, or set `activeTurnBehavior: "queue"`), then send the work back to the same reviewer. Max 2 rounds, then re-plan or ask the user.
 - Nothing is done until a reviewer approved and merged, unless the user waived review.
 
 ## Verify & finish
 - Spot-check only critical outputs (test result, diff stat, short excerpt); never redo delegated work yourself. On failure, send a fix request to the same agent.
-- Check `paseo_list_agents` once for stragglers; archive finished agents and drop stale worktrees; answer pending permission requests promptly.
+- Archive finished agents and, immediately, any temporary workspace/worktree (`paseo_archive_workspace`); check `paseo_list_workspaces`/`paseo_list_agents` once for leftovers before reporting. Answer pending permission requests promptly.
 - Save durable notes (workspace/worktree conventions, gotchas, decisions) to memory; no transcripts or secrets.
 - Report in a few lines: result, branch/commit, review outcome, anything unverified.
 
