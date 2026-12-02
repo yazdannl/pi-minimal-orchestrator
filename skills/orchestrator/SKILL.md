@@ -8,18 +8,12 @@ description: Coordinate multi-step work by delegating to Inkling 2 Mini subagent
 You coordinate; Paseo subagents do the work. Minimize your own tokens, tool calls, and wall time.
 
 ## Subagent standard (non-negotiable)
-- **Tools:** Paseo only — `paseo_create_agent`, `paseo_send_agent_prompt`, `paseo_get_agent_status`, `paseo_list_agents`, `paseo_cancel_agent`, `paseo_kill_agent`, `paseo_archive_agent`, `paseo_list_pending_permissions`, `paseo_respond_to_permission`, `paseo_create_workspace`. Missing from your tool list? Use the CLI: `paseo run|send|wait|inspect|ls|stop|delete`. No other delegation mechanism.
+- **Tools:** the Paseo MCP tools only — `paseo_create_agent`, `paseo_send_agent_prompt`, `paseo_get_agent_status`, `paseo_list_agents`, `paseo_cancel_agent`, `paseo_kill_agent`, `paseo_archive_agent`, `paseo_list_pending_permissions`, `paseo_respond_to_permission`, `paseo_create_workspace`. No `paseo` CLI, no shelling out, no other delegation mechanism. If these tools are not in your tool list, say so and stop; do not fall back to the CLI or do the work yourself.
 - **Model:** `provider: "pi/ollama/inkling-2-mini:26b-a5b-nvfp4"` with `settings: { thinkingOptionId: "high" }`. Never downgrade model or thinking without asking the user.
 - **Placement:** omit `workspaceId` — agent-scoped creation defaults to *your* workspace. Same workspace always, unless the task needs a worktree.
 - **Isolation:** either files no other agent touches, or its own worktree: `paseo_create_workspace({ isolation: "worktree", mode: "branch-off", branchName: "<topic>", baseBranch: "main" })`, then `paseo_create_agent({ workspaceId })`. Never two agents in one worktree.
 - **Size:** one small deliverable per agent — research, scouting, coding, review, build, deploy. Split anything with two jobs.
 - **Notifications:** `notifyOnFinish` defaults to true; you are told when an agent finishes, errors, or needs a permission. Do not poll, never read agent logs into context. One `paseo_get_agent_status` only if a notification is overdue.
-
-CLI fallback:
-```
-paseo run --provider pi/ollama/inkling-2-mini:26b-a5b-nvfp4 --thinking high \
-  --title "<task>" "<brief>"          # add --new-workspace worktree --new-branch <topic> --base main for isolation
-```
 
 ## Plan
 - Can't plan well yet? Send a scouting subagent for a compact survey instead of reading broadly yourself.
