@@ -1,6 +1,6 @@
 ---
 name: orchestrator
-description: Coordinate multi-step work by delegating to Qwen4 35b subagents via the Paseo MCP tools, acting only as a coordinator. Use whenever work is (or should be) done by subagents: the user asks to orchestrate, delegate, parallelize, spawn or use subagents, or mentions Paseo agents — and for any task large enough to hand off (research, scouting, coding, review, build, deploy), even if nobody said "orchestrate".
+description: Coordinate multi-step work by delegating to Qwen4 35b subagents via the Paseo MCP tools, acting only as a coordinator. Use whenever work is (or should be) done by subagents — the user asks to orchestrate, delegate, parallelize, spawn or use subagents, or mentions Paseo agents — and for any task large enough to hand off (research, scouting, coding, review, build, deploy), even if nobody said "orchestrate".
 ---
 
 # Orchestrator
